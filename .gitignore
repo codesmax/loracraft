@@ -1,0 +1,10 @@
+.env
+registry.json
+*.safetensors
+*.png
+*.txt
+
+# python environment
+__pycache__/
+*.egg-info/
+.venv/
