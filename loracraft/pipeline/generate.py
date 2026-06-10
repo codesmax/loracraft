@@ -89,8 +89,7 @@ def build_reference_image_prompt(char: CharacterConfig) -> str:
     return (
         f"{char.trigger_word}, {desc}, "
         "front view, full body, isolated figure, "
-        "high resolution, clear details, safe, fully clothed, "
-        "children's storybook character illustration"
+        "high resolution, clear details, safe, fully clothed"
     )
 
 

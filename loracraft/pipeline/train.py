@@ -50,6 +50,7 @@ def run_training(
     config: TrainingConfig,
     upload_to_runware: bool = True,
     verbose: bool = False,
+    lora_version: int = 1,
 ) -> TrainingJob:
     """Submit training, poll to completion, download weights, optionally upload to Runware.
 
@@ -109,6 +110,7 @@ def run_training(
                     char.name,
                     trigger_word=char.trigger_word,
                     download_url=job.lora_weights_url,
+                    lora_version=lora_version,
                 )
                 reg.update(char.name, runware_model_air=air)
                 console.print(f"  Runware AIR: [green]{air}[/green]")

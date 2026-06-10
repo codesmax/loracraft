@@ -140,15 +140,15 @@ class RunwareStorageClient(LoRAStorageClient):
                 "to your .env file."
             )
 
-    def _air_for(self, character_name: str) -> str:
+    def _air_for(self, character_name: str, version: int = 1) -> str:
         """Derive a stable AIR from the character name.
 
         Uses an MD5-based 6-digit numeric ID so the same character always maps
-        to the same model entry on Runware. Format: <source>:<id>@1
+        to the same model entry on Runware. Format: <source>:<id>@<version>
         """
         digest = hashlib.md5(character_name.lower().encode()).hexdigest()
         model_id = int(digest[:8], 16) % 900000 + 100000  # always 6 digits
-        return f"{self._source}:{model_id}@1"
+        return f"{self._source}:{model_id}@{version}"
 
     def _file_hash(self, path: Path) -> str:
         """SHA-256 checksum used as uniqueIdentifier — Runware expects 64 chars."""
@@ -211,6 +211,7 @@ class RunwareStorageClient(LoRAStorageClient):
         *,
         trigger_word: Optional[str] = None,
         download_url: Optional[str] = None,
+        lora_version: int = 1,
     ) -> str:
         """Register the LoRA with Runware and return its AIR.
 
@@ -221,10 +222,12 @@ class RunwareStorageClient(LoRAStorageClient):
             download_url: Public URL Runware fetches weights from. Passed
                 automatically by run_training() from the training provider output.
                 If absent, S3-compatible storage or fal_client is used as fallback.
+            lora_version: AIR version slot (@N). Same version overwrites in-place;
+                increment to create a new parallel slot while keeping the old one.
         """
         from runware import IUploadModelLora
 
-        air = self._air_for(character_name)
+        air = self._air_for(character_name, version=lora_version)
         _console.print("[dim]  Uploading weights to staging storage…[/dim]")
         public_url = self._get_public_url(weights_path, download_url)
         _console.print("[dim]  Submitting to Runware…[/dim]")
@@ -238,7 +241,7 @@ class RunwareStorageClient(LoRAStorageClient):
             name=character_name,
             downloadURL=public_url,
             uniqueIdentifier=self._file_hash(weights_path),
-            version="1.0",
+            version=f"{lora_version}.0",
             format="safetensors",
             private=True,
             tags=None,

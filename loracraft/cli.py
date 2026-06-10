@@ -86,6 +86,16 @@ def _char_yaml_path(char_dir: Path, name: str) -> Path:
     return char_dir / f"{name.lower().replace(' ', '_')}.yaml"
 
 
+def _parse_air_version(air: Optional[str]) -> int:
+    """Extract the @N version from an AIR string. Returns 1 if absent or unparseable."""
+    if air and "@" in air:
+        try:
+            return int(air.rsplit("@", 1)[1])
+        except (ValueError, IndexError):
+            pass
+    return 1
+
+
 def _save_char_config(char: CharacterConfig, char_dir: Path) -> None:
     char_dir.mkdir(parents=True, exist_ok=True)
     path = _char_yaml_path(char_dir, char.name)
@@ -311,9 +321,12 @@ def generate_reference(config_path):
 @click.option("--steps", default=1000, show_default=True)
 @click.option("--rank", default=16, show_default=True, help="LoRA rank (Replicate only).")
 @click.option("--no-runware-upload", "skip_upload", is_flag=True, default=False)
+@click.option("--version", "lora_version", default=None, type=int,
+              help="Runware AIR version slot (@N). Defaults to current version. "
+              "Use a higher number to create a new parallel slot without overwriting the existing one.")
 @click.option("--verbose", "-v", is_flag=True, default=False,
               help="Print full Runware request/response payloads for debugging.")
-def train(character_name, images_dir, provider, steps, rank, skip_upload, verbose):
+def train(character_name, images_dir, provider, steps, rank, skip_upload, lora_version, verbose):
     """Submit a training job for a character with pre-curated images."""
     from .pipeline.train import run_training
     from .pipeline.review import confirm_training_submission
@@ -341,11 +354,15 @@ def train(character_name, images_dir, provider, steps, rank, skip_upload, verbos
     effective_provider = provider or settings.TRAINING_PROVIDER
     config = TrainingConfig(provider=effective_provider, steps=steps, rank=rank)
 
+    resolved_version = lora_version if lora_version is not None else _parse_air_version(entry.runware_model_air if entry else None)
+    if lora_version is not None:
+        console.print(f"  [dim]AIR version: @{resolved_version}[/dim]")
+
     confirmed = confirm_training_submission(effective_provider, steps, num_images)
     if not confirmed:
         sys.exit(0)
 
-    run_training(char, training_dir, config, upload_to_runware=not skip_upload, verbose=verbose)
+    run_training(char, training_dir, config, upload_to_runware=not skip_upload, verbose=verbose, lora_version=resolved_version)
 
 
 # ---------------------------------------------------------------------------
@@ -416,9 +433,12 @@ def training_status(character_name, watch, interval):
 
 @cli.command("upload-lora")
 @click.argument("character_name")
+@click.option("--version", "lora_version", default=None, type=int,
+              help="Runware AIR version slot (@N). Defaults to current version. "
+              "Use a higher number to create a new parallel slot without overwriting the existing one.")
 @click.option("--verbose", "-v", is_flag=True, default=False,
               help="Print each polling response while waiting for upload to complete.")
-def upload_lora(character_name, verbose):
+def upload_lora(character_name, lora_version, verbose):
     """Upload a trained character LoRA to Runware for inference."""
     from .clients.storage import RunwareStorageClient
 
@@ -440,8 +460,12 @@ def upload_lora(character_name, verbose):
         yaml.safe_load(_char_yaml_path(char_dir, character_name).read_text())
     )
 
+    resolved_version = lora_version if lora_version is not None else _parse_air_version(entry.runware_model_air)
+
     console.print(f"\nUploading [cyan]{character_name}[/cyan] LoRA to Runware…")
     console.print(f"  Weights: [dim]{weights_path}[/dim]")
+    if lora_version is not None:
+        console.print(f"  [dim]AIR version: @{resolved_version}[/dim]")
 
     try:
         client = RunwareStorageClient(verbose=verbose)
@@ -450,6 +474,7 @@ def upload_lora(character_name, verbose):
             character_name,
             trigger_word=char.trigger_word,
             download_url=entry.lora_weights_url,
+            lora_version=resolved_version,
         )
         reg.update(character_name, runware_model_air=air)
         console.print(f"  Runware AIR: [green]{air}[/green]")
