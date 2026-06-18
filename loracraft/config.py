@@ -40,8 +40,21 @@ class Settings:
     FAL_API_KEY: str = os.environ.get("FAL_API_KEY", "")
     FAL_TRAINER_ENDPOINT: str = "fal-ai/flux-lora-fast-training"
 
+    # --- RunPod (training, Flux.2 Klein 4B via AI Toolkit pod) ---
+    RUNPOD_API_KEY: str = os.environ.get("RUNPOD_API_KEY", "")
+    # GPU type ID as shown in RunPod's GPU catalog
+    RUNPOD_GPU_TYPE_ID: str = os.environ.get("RUNPOD_GPU_TYPE_ID", "NVIDIA RTX PRO 4500 Blackwell")
+    # "SECURE" or "COMMUNITY" (community is cheaper but may have availability gaps)
+    RUNPOD_CLOUD_TYPE: str = os.environ.get("RUNPOD_CLOUD_TYPE", "SECURE")
+    # HuggingFace token — required if the base model is gated (likely for Klein)
+    RUNPOD_HF_TOKEN: str = os.environ.get("RUNPOD_HF_TOKEN", "")
+    # HuggingFace repo for the base model to train on
+    RUNPOD_BASE_MODEL: str = os.environ.get("RUNPOD_BASE_MODEL", "black-forest-labs/FLUX.2-klein-base-4B")
+    # Container disk size in GB (must fit the base model download + training cache + output)
+    RUNPOD_CONTAINER_DISK_GB: int = int(os.environ.get("RUNPOD_CONTAINER_DISK_GB", "50"))
+
     # --- Defaults ---
-    TRAINING_PROVIDER: Literal["replicate", "fal"] = os.environ.get(  # type: ignore[assignment]
+    TRAINING_PROVIDER: Literal["replicate", "fal", "runpod"] = os.environ.get(  # type: ignore[assignment]
         "TRAINING_PROVIDER", "replicate"
     )
     CHARACTERS_DIR: Path = Path("characters")
@@ -50,6 +63,10 @@ class Settings:
     # Inference stacking weights
     CHARACTER_LORA_WEIGHT: float = float(os.environ.get("CHARACTER_LORA_WEIGHT", "0.70"))
     STYLE_LORA_WEIGHT: float = float(os.environ.get("STYLE_LORA_WEIGHT", "0.85"))
+
+    # Runware architecture string for LoRA upload — "flux1d" for Flux.1-dev,
+    # update to the appropriate value for Flux.2 Klein (check Runware docs)
+    RUNWARE_LORA_ARCHITECTURE: str = os.environ.get("RUNWARE_LORA_ARCHITECTURE", "flux1d")
 
     # Flux.1 Kontext [dev] — reference-anchored pose generation for training images
     RUNWARE_KONTEXT_MODEL_ID: str = os.environ.get("RUNWARE_KONTEXT_MODEL_ID", "runware:106@1")

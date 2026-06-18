@@ -119,7 +119,7 @@ def cli():
 @click.option("--config", "-c", "config_path", default=None, type=click.Path(exists=True),
               help="Path to a YAML/JSON character config file. Runs interactive prompts if omitted.")
 @click.option("--provider", "-p", "provider",
-              type=click.Choice(["replicate", "fal"]), default=None,
+              type=click.Choice(["replicate", "fal", "runpod"]), default=None,
               help="Training provider. Overrides TRAINING_PROVIDER env var.")
 @click.option("--steps", default=1000, show_default=True, help="Training steps.")
 @click.option("--rank", default=16, show_default=True, help="LoRA rank (Replicate only).")
@@ -317,7 +317,7 @@ def generate_reference(config_path):
 @click.option("--images-dir", "images_dir", default=None, type=click.Path(exists=True),
               help="Path to curated training images directory. Defaults to characters/<name>/training/")
 @click.option("--provider", "-p", "provider",
-              type=click.Choice(["replicate", "fal"]), default=None)
+              type=click.Choice(["replicate", "fal", "runpod"]), default=None)
 @click.option("--steps", default=1000, show_default=True)
 @click.option("--rank", default=16, show_default=True, help="LoRA rank (Replicate only).")
 @click.option("--no-runware-upload", "skip_upload", is_flag=True, default=False)
@@ -393,6 +393,7 @@ def training_status(character_name, watch, interval):
         job_id=entry.training_job_id,
         provider=entry.training_provider or settings.TRAINING_PROVIDER,
         status="starting",
+        metadata=entry.training_metadata,
     )
 
     status_color = {

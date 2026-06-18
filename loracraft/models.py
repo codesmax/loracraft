@@ -39,7 +39,7 @@ class CharacterConfig(BaseModel):
 class TrainingConfig(BaseModel):
     """Hyperparameters for the LoRA training job."""
 
-    provider: Literal["replicate", "fal"] = "replicate"
+    provider: Literal["replicate", "fal", "runpod"] = "replicate"
     steps: int = Field(default=1000, ge=100, le=10000)
     rank: int = Field(
         default=16,
@@ -61,11 +61,12 @@ class TrainingConfig(BaseModel):
 
 class TrainingJob(BaseModel):
     job_id: str
-    provider: Literal["replicate", "fal"]
+    provider: Literal["replicate", "fal", "runpod"]
     status: Literal["starting", "training", "succeeded", "failed", "canceled"]
     lora_weights_url: Optional[str] = None
     lora_local_path: Optional[str] = None
     error: Optional[str] = None
+    metadata: Optional[dict] = None
 
 
 class RegistryEntry(BaseModel):
@@ -84,6 +85,7 @@ class RegistryEntry(BaseModel):
         description="Runware AIR (model ID) after uploading LoRA weights for inference."
     )
     style_lora_id: Optional[str] = None
+    training_metadata: Optional[dict] = None
 
 
 class Registry(BaseModel):

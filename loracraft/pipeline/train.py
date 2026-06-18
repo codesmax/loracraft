@@ -63,7 +63,7 @@ def run_training(
     job = client.submit_training_job(training_dir, config, char.trigger_word, char.name)
     console.print(f"  Job ID: [dim]{job.job_id}[/dim]")
 
-    reg.update(char.name, training_provider=config.provider, training_job_id=job.job_id)
+    reg.update(char.name, training_provider=config.provider, training_job_id=job.job_id, training_metadata=job.metadata)
 
     # --- Poll with live display ------------------------------------------
     start = time.time()

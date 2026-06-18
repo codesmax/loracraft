@@ -237,7 +237,7 @@ class RunwareStorageClient(LoRAStorageClient):
 
         payload = IUploadModelLora(
             air=air,
-            architecture="flux1d",
+            architecture=settings.RUNWARE_LORA_ARCHITECTURE,
             name=character_name,
             downloadURL=public_url,
             uniqueIdentifier=self._file_hash(weights_path),
